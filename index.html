@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AR Video</title>
+<style>
+  html,body{margin:0;padding:0;overflow:hidden;font-family:Arial;background:#000}
+  #camera{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:1;background:#111}
+  #overlay{position:fixed;left:50%;top:60%;transform:translate(-50%,-50%);width:min(70vw,420px);z-index:2;pointer-events:none}
+  #ui{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:linear-gradient(#7ad6ff,#c6f1ff);padding:20px;text-align:center}
+  button{font-size:18px;padding:14px 22px;border-radius:14px;border:none;background:#00aaff;color:#fff}
+  #status{max-width:520px;background:rgba(255,255,255,.85);padding:12px 14px;border-radius:12px;color:#111;font-size:14px}
+</style>
+</head>
+<body>
+
+<div id="ui">
+  <button id="startBtn">Нажми, чтобы ожил 🦖</button>
+  <div id="status">Статус: ждём нажатия…</div>
+  <div style="font-size:12px;opacity:.75">
+    Важно: открой ссылку именно на <b>github.io</b> и разреши камеру.
+  </div>
+</div>
+
+<video id="camera" playsinline muted></video>
+<video id="overlay" loop muted playsinline preload="auto">
+  <source src="dino.mp4" type="video/mp4">
+</video>
+
+<script>
+const statusEl = document.getElementById('status');
+const ui = document.getElementById('ui');
+const cam = document.getElementById('camera');
+const overlay = document.getElementById('overlay');
+
+function setStatus(t){ statusEl.textContent = "Статус: " + t; }
+
+document.getElementById('startBtn').onclick = async () => {
+  setStatus("запрашиваем доступ к камере…");
+  try{
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      setStatus("в этом браузере getUserMedia недоступен. Открой в Chrome/Яндекс (полный).");
+      return;
+    }
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:{ ideal:"environment" } },
+      audio:false
+    });
+
+    cam.srcObject = stream;
+    await cam.play().catch(()=>{});
+    setStatus("камера включена. Запускаем видео…");
+
+    await overlay.play().catch((e)=>{
+      setStatus("видео не запустилось (возможен кодек). Попробуй перекодировать в H.264.");
+      console.log(e);
+    });
+
+    ui.style.display = "none";
+  }catch(e){
+    console.log(e);
+    setStatus("ошибка камеры: " + (e && e.name ? e.name : e));
+  }
+};
+</script>
+
+</body>
+</html>
